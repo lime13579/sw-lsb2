@@ -11,12 +11,18 @@ import com.example.domain.model.issue.IssueSortType
 import com.example.domain.model.unified.ItemSource
 import com.example.data.local.CompletedIssuesManager  // ✅ 추가
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 import javax.inject.Inject
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -345,6 +351,106 @@ class HomeViewModel @Inject constructor(
     private fun sendEffect(effect: HomeEffect) {
         viewModelScope.launch {
             _effect.send(effect)
+        }
+    }
+    fun testAWSConnectionSimple() {
+        viewModelScope.launch {
+            Log.d("AWS_TEST", "========================================")
+            Log.d("AWS_TEST", "🚀 AWS 연결 테스트 시작")
+            Log.d("AWS_TEST", "========================================")
+
+            try {
+                withContext(Dispatchers.IO) {
+                    Log.d("AWS_TEST", "1️⃣ IO 스레드 진입 성공")
+
+                    val client = OkHttpClient.Builder()
+                        .connectTimeout(30, TimeUnit.SECONDS)
+                        .readTimeout(30, TimeUnit.SECONDS)
+                        .writeTimeout(30, TimeUnit.SECONDS)
+                        .retryOnConnectionFailure(true)
+                        .build()
+
+                    Log.d("AWS_TEST", "2️⃣ OkHttpClient 생성 완료")
+
+                    val url = "http://spring-env.eba-mdpim7pd.ap-southeast-2.elasticbeanstalk.com/"
+                    Log.d("AWS_TEST", "3️⃣ 접속 URL: $url")
+
+                    val request = Request.Builder()
+                        .url(url)
+                        .get()
+                        .addHeader("User-Agent", "Android-App")
+                        .build()
+
+                    Log.d("AWS_TEST", "4️⃣ Request 생성 완료")
+                    Log.d("AWS_TEST", "5️⃣ 서버에 요청 전송 중...")
+
+                    val response = client.newCall(request).execute()
+
+                    Log.d("AWS_TEST", "========================================")
+                    Log.d("AWS_TEST", "✅ 서버 응답 성공!")
+                    Log.d("AWS_TEST", "========================================")
+                    Log.d("AWS_TEST", "📊 응답 코드: ${response.code}")
+                    Log.d("AWS_TEST", "📊 응답 메시지: ${response.message}")
+                    Log.d("AWS_TEST", "📊 프로토콜: ${response.protocol}")
+
+                    val responseBody = response.body?.string()
+                    Log.d("AWS_TEST", "📄 응답 본문 길이: ${responseBody?.length ?: 0}")
+                    if (responseBody != null && responseBody.length < 500) {
+                        Log.d("AWS_TEST", "📄 응답 본문: $responseBody")
+                    } else if (responseBody != null) {
+                        Log.d("AWS_TEST", "📄 응답 본문 미리보기: ${responseBody.take(200)}...")
+                    }
+
+                    Log.d("AWS_TEST", "========================================")
+                    Log.d("AWS_TEST", "🎉 연결 테스트 완료!")
+                    Log.d("AWS_TEST", "========================================")
+
+                    response.close()
+                }
+            } catch (e: java.net.UnknownHostException) {
+                Log.e("AWS_TEST", "========================================")
+                Log.e("AWS_TEST", "❌ DNS 오류: 서버 주소를 찾을 수 없습니다")
+                Log.e("AWS_TEST", "💡 해결방법: 서버 URL이 올바른지 확인하세요")
+                Log.e("AWS_TEST", "에러: ${e.message}")
+                Log.e("AWS_TEST", "========================================")
+            } catch (e: java.net.SocketTimeoutException) {
+                Log.e("AWS_TEST", "========================================")
+                Log.e("AWS_TEST", "❌ 타임아웃: 서버가 응답하지 않습니다")
+                Log.e("AWS_TEST", "💡 해결방법: 서버가 실행 중인지 확인하세요")
+                Log.e("AWS_TEST", "에러: ${e.message}")
+                Log.e("AWS_TEST", "========================================")
+            } catch (e: java.net.ConnectException) {
+                Log.e("AWS_TEST", "========================================")
+                Log.e("AWS_TEST", "❌ 연결 실패: 서버에 연결할 수 없습니다")
+                Log.e("AWS_TEST", "💡 해결방법:")
+                Log.e("AWS_TEST", "  1. 서버가 실행 중인지 확인")
+                Log.e("AWS_TEST", "  2. 방화벽 설정 확인")
+                Log.e("AWS_TEST", "  3. 서버 포트 확인")
+                Log.e("AWS_TEST", "에러: ${e.message}")
+                Log.e("AWS_TEST", "========================================")
+            } catch (e: javax.net.ssl.SSLException) {
+                Log.e("AWS_TEST", "========================================")
+                Log.e("AWS_TEST", "❌ SSL 오류: HTTPS 인증서 문제")
+                Log.e("AWS_TEST", "에러: ${e.message}")
+                Log.e("AWS_TEST", "========================================")
+            } catch (e: java.io.IOException) {
+                Log.e("AWS_TEST", "========================================")
+                Log.e("AWS_TEST", "❌ IO 오류: 네트워크 문제")
+                Log.e("AWS_TEST", "💡 해결방법:")
+                Log.e("AWS_TEST", "  1. 인터넷 연결 확인")
+                Log.e("AWS_TEST", "  2. AndroidManifest.xml에 INTERNET 권한 확인")
+                Log.e("AWS_TEST", "  3. Cleartext traffic 설정 확인")
+                Log.e("AWS_TEST", "에러: ${e.message}")
+                Log.e("AWS_TEST", "========================================")
+                e.printStackTrace()
+            } catch (e: Exception) {
+                Log.e("AWS_TEST", "========================================")
+                Log.e("AWS_TEST", "❌ 알 수 없는 에러 발생!")
+                Log.e("AWS_TEST", "에러 타입: ${e.javaClass.simpleName}")
+                Log.e("AWS_TEST", "에러 메시지: ${e.message}")
+                Log.e("AWS_TEST", "========================================")
+                e.printStackTrace()
+            }
         }
     }
 }

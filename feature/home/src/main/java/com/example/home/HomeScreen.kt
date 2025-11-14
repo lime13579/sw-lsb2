@@ -1,5 +1,8 @@
 package com.example.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -53,6 +56,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val bottomSheetState = rememberModalBottomSheetState()
     val context = LocalContext.current
+    var showAwsTestDialog by remember { mutableStateOf(false) }
 
     // 알림 권한 요청 Launcher
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -186,6 +190,17 @@ fun HomeScreen(
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                IconButton(
+                                    onClick = {
+                                        showAwsTestDialog = true
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = "AWS 테스트",
+                                        tint = Color(0xFF4CAF50)
+                                    )
+                                }
                                 IconButton(
                                     onClick = {
                                         viewModel.handleIntent(HomeIntent.OpenUnifiedSheet)
@@ -350,6 +365,12 @@ fun HomeScreen(
                         sheetState = bottomSheetState
                     )
                 }
+                if (showAwsTestDialog) {
+                    AwsTestDialog(
+                        onDismiss = { showAwsTestDialog = false },
+
+                    )
+                }
             }
         }
     }
@@ -477,7 +498,7 @@ fun ProjectDrawerContent(
     }
 }
 
-// 최근 이슈 BottomSheet
+
 // 최근 이슈 BottomSheet
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2291,6 +2312,7 @@ fun IssueCompleteConfirmDialog(
             OutlinedButton(onClick = onDismiss) {
                 Text("취소")
             }
+
         }
     )
 }
