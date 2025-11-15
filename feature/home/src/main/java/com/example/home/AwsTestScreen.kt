@@ -243,15 +243,15 @@ private suspend fun runAllAwsTests(): List<TestResult> {
     Log.d("AWS_TEST_DETAIL", "🚀 AWS 서버 연결 테스트 시작")
     Log.d("AWS_TEST_DETAIL", "========================================")
 
-    // 테스트할 엔드포인트들 - 기존 API와 REST API 모두 테스트
+    // ✅ 수정: /api/ prefix 추가!
     val endpoints = listOf(
         "/" to "메인 페이지",
         "/its/devops/issuemgr/getIssueList" to "이슈 목록 (기존 API)",
         "/its/devops/issuemgr/getMyIssueList" to "내 이슈 목록 (기존 API)",
-        "/issues" to "이슈 목록 (REST API)",
-        "/users" to "사용자 목록 (REST API)",
-        "/notifications" to "알림 목록 (REST API)",
-        "/own-schedules" to "일정 목록 (REST API)"
+        "/api/issues" to "이슈 목록 (REST API)",           // ✅ /api/ 추가!
+        "/api/users" to "사용자 목록 (REST API)",          // ✅ /api/ 추가!
+        "/api/notifications" to "알림 목록 (REST API)",    // ✅ /api/ 추가!
+        "/api/schedules" to "일정 목록 (REST API)"         // ✅ /api/ 추가! (own-schedules → schedules)
     )
 
     endpoints.forEach { (path, name) ->

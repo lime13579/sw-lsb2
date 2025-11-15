@@ -3,6 +3,10 @@ package com.example.network
 import com.example.domain.repository.AuthRepository
 import com.example.domain.manager.TokenManager
 import com.example.network.api.AuthApiService
+import com.example.network.api.AwsIssueApiService
+import com.example.network.api.AwsNotificationApiService
+import com.example.network.api.AwsScheduleApiService
+import com.example.network.api.AwsUserApiService
 import com.example.network.api.DashboardApiService
 import com.example.network.api.ProjectApiService
 import com.example.network.api.IssueApiService
@@ -125,5 +129,50 @@ object NetworkModule {
         @Named("dashboard") dashboardRetrofit: Retrofit
     ): IssueApiService {
         return dashboardRetrofit.create(IssueApiService::class.java)
+    }
+    // ========================================
+    // AWS 서버 (새로 추가)
+    // ========================================
+
+    @Provides
+    @Singleton
+    @Named("aws")
+    fun provideAwsRetrofit(): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl("http://spring-env.eba-mdpim7pd.ap-southeast-2.elasticbeanstalk.com/")
+            .client(
+                OkHttpClient.Builder()
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .writeTimeout(30, TimeUnit.SECONDS)
+                    .build()
+            )
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    // AWS API Services
+    @Provides
+    @Singleton
+    fun provideAwsIssueApiService(@Named("aws") retrofit: Retrofit): AwsIssueApiService {
+        return retrofit.create(AwsIssueApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAwsUserApiService(@Named("aws") retrofit: Retrofit): AwsUserApiService {
+        return retrofit.create(AwsUserApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAwsNotificationApiService(@Named("aws") retrofit: Retrofit): AwsNotificationApiService {
+        return retrofit.create(AwsNotificationApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAwsScheduleApiService(@Named("aws") retrofit: Retrofit): AwsScheduleApiService {
+        return retrofit.create(AwsScheduleApiService::class.java)
     }
 }
