@@ -307,35 +307,94 @@ fun HomeScreen(
                             }
                         }
                         // 선택된 프로젝트 표시
+                        // ✨ 선택된 프로젝트 표시 (개선된 디자인)
+                        // ✨ 선택된 프로젝트 표시 (개선된 디자인)
                         if (state.dashboardData.selectedProject != null) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                                    containerColor = Color(0xFFF8F9FA)
+                                ),
+                                elevation = CardDefaults.cardElevation(
+                                    defaultElevation = 2.dp
                                 )
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    Color(0xFF667EEA).copy(alpha = 0.1f),
+                                                    Color(0xFF764BA2).copy(alpha = 0.05f)
+                                                )
+                                            )
+                                        )
+                                        .padding(16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Build,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Column {
+                                    // 프로젝트 아이콘
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .background(
+                                                Color(0xFF667EEA).copy(alpha = 0.15f),
+                                                RoundedCornerShape(12.dp)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Info,
+                                            contentDescription = null,
+                                            tint = Color(0xFF667EEA),
+                                            modifier = Modifier.size(28.dp)
+                                        )
+                                    }
+
+                                    // 프로젝트 정보
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         Text(
                                             text = state.dashboardData.selectedProject!!.projectName,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF2D3748)
+                                        )
+
+                                        // 해시태그 스타일 번호
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = Color(0xFF667EEA).copy(alpha = 0.15f)
+                                        ) {
+                                            Text(
+                                                text = "#${state.dashboardData.selectedProject!!.projectNo}",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = Color(0xFF667EEA),
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+
+                                    // 진행중 인디케이터
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .background(Color(0xFF48BB78), CircleShape)
                                         )
                                         Text(
-                                            text = "프로젝트 번호: ${state.dashboardData.selectedProject!!.projectNo}",
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                            text = "활성",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = Color(0xFF48BB78)
                                         )
                                     }
                                 }
@@ -396,25 +455,68 @@ fun ProjectDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
-                Row(
+// ✨ 그라디언트 헤더
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "프로젝트 선택",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    IconButton(onClick = onClose) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "닫기",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        .background(
+                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFFA27CEE),
+                                    Color(0xFFCBAAEF)
+                                )
+                            )
                         )
+                        .padding(24.dp)
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                // 아이콘 배경
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .background(Color.White.copy(alpha = 0.2f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
+
+                                Column {
+                                    Text(
+                                        text = "프로젝트",
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = "${projects.size}개 진행중",
+                                        fontSize = 13.sp,
+                                        color = Color.White.copy(alpha = 0.8f)
+                                    )
+                                }
+                            }
+
+                            IconButton(onClick = onClose) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "닫기",
+                                    tint = Color.White
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -480,14 +582,21 @@ fun ProjectDrawerContent(
                                         else
                                             MaterialTheme.colorScheme.onSurface
                                     )
-                                    Text(
-                                        text = "번호: ${project.projectNo}",
-                                        fontSize = 12.sp,
-                                        color = if (selectedProject?.projectNo == project.projectNo)
-                                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = if (selectedProject?.projectNo == project.projectNo)  // ← 이렇게!
+                                            Color(0xFF667EEA).copy(alpha = 0.2f)
                                         else
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                    )
+                                            Color(0xFFE2E8F0)
+                                    ) {
+                                        Text(
+                                            text = "#${project.projectNo}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (selectedProject?.projectNo == project.projectNo) Color(0xFF667EEA) else Color(0xFF718096),  // ← 이것도!
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -840,11 +949,12 @@ private fun ProjectSelector(
                     expanded = true
                 }
             },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = Color.White
         ),
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(3.dp),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
     ) {
         Row(
             modifier = Modifier
@@ -853,28 +963,53 @@ private fun ProjectSelector(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f)
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = selectedProject?.projectName ?: "프로젝트를 선택하세요",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (selectedProject != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-                if (selectedProject != null) {
-                    Text(
-                        text = "프로젝트 번호: ${selectedProject.projectNo}",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                // 프로젝트 아이콘
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            Color(0xFF667EEA).copy(alpha = 0.1f),
+                            RoundedCornerShape(10.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = Color(0xFF667EEA),
+                        modifier = Modifier.size(22.dp)
                     )
+                }
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = selectedProject?.projectName ?: "프로젝트를 선택하세요",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (selectedProject != null) Color(0xFF2D3748) else Color(0xFF718096)
+                    )
+                    if (selectedProject != null) {
+                        Text(
+                            text = "#${selectedProject.projectNo}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF667EEA)
+                        )
+                    }
                 }
             }
 
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
                 contentDescription = "프로젝트 선택",
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                tint = Color(0xFF718096)
             )
         }
     }
@@ -883,53 +1018,133 @@ private fun ProjectSelector(
         AlertDialog(
             onDismissRequest = { expanded = false },
             title = {
-                Text(
-                    text = "프로젝트 선택",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(
+                                Color(0xFF667EEA).copy(alpha = 0.1f),
+                                CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = Color(0xFF667EEA),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Text(
+                        text = "프로젝트 선택",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             },
             text = {
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 300.dp)
+                    modifier = Modifier.heightIn(max = 300.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(projects) { project ->
+                        val isSelected = selectedProject?.projectNo == project.projectNo
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp)
                                 .clickable {
                                     onProjectSelected(project)
                                     expanded = false
                                 },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (selectedProject?.projectNo == project.projectNo)
-                                    MaterialTheme.colorScheme.primaryContainer
+                                containerColor = if (isSelected)
+                                    Color(0xFF667EEA).copy(alpha = 0.1f)
                                 else
-                                    MaterialTheme.colorScheme.surface
+                                    Color.White
+                            ),
+                            border = if (isSelected) {
+                                BorderStroke(2.dp, Color(0xFF667EEA))
+                            } else {
+                                BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            },
+                            elevation = CardDefaults.cardElevation(
+                                defaultElevation = if (isSelected) 2.dp else 0.dp
                             )
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(
-                                    text = project.projectName,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (selectedProject?.projectNo == project.projectNo)
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    else
-                                        MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "프로젝트 번호: ${project.projectNo}",
-                                    fontSize = 12.sp,
-                                    color = if (selectedProject?.projectNo == project.projectNo)
-                                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                                    else
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                )
+                                // 프로젝트 아이콘
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .background(
+                                            if (isSelected)
+                                                Color(0xFF667EEA).copy(alpha = 0.2f)
+                                            else
+                                                Color(0xFF667EEA).copy(alpha = 0.08f),
+                                            RoundedCornerShape(10.dp)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Info,
+                                        contentDescription = null,
+                                        tint = Color(0xFF667EEA),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = project.projectName,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isSelected)
+                                            Color(0xFF667EEA)
+                                        else
+                                            Color(0xFF2D3748)
+                                    )
+
+                                    // 해시태그 스타일 번호
+                                    Text(
+                                        text = "#${project.projectNo}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (isSelected)
+                                            Color(0xFF667EEA)
+                                        else
+                                            Color(0xFF718096)
+                                    )
+                                }
+
+                                // 선택 체크
+                                if (isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .background(Color(0xFF667EEA), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -938,13 +1153,15 @@ private fun ProjectSelector(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { expanded = false }) {
-                    Text("취소")
+                    Text("취소", color = Color(0xFF667EEA))
                 }
             },
             properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
         )
     }
 }
+
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
