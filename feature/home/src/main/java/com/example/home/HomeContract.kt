@@ -7,6 +7,8 @@ import com.example.domain.model.home.DashboardData
 import com.example.domain.model.issue.Issue
 import com.example.domain.model.unified.UnifiedItem
 import com.example.domain.model.unified.ItemSource
+import com.example.domain.model.calendar.GoogleCalendarEvent
+import com.example.domain.model.auth.UserInfo
 
 sealed class HomeIntent : UiIntent {
     object LoadDashboard : HomeIntent()
@@ -35,6 +37,17 @@ sealed class HomeIntent : UiIntent {
     data class ConfirmCompleteIssue(val issue: Issue) : HomeIntent()
     object CancelCompleteIssue : HomeIntent()
     data class CompleteIssue(val issue: Issue) : HomeIntent()
+
+    // ⭐ 구글 캘린더 관리
+    object OpenGoogleCalendarSheet : HomeIntent()
+    object CloseGoogleCalendarSheet : HomeIntent()
+    object LoadGoogleCalendarEvents : HomeIntent()
+    object RefreshGoogleCalendarEvents : HomeIntent()
+
+    // 🔐 구글 OAuth 관리 (토큰 방식)
+    object StartGoogleOAuth : HomeIntent()  // 구글 로그인 시작
+    data class CompleteGoogleOAuth(val token: String) : HomeIntent()  // Deep Link로부터 토큰 수신
+    object Logout : HomeIntent()  // 로그아웃
 }
 
 data class HomeState(
@@ -57,7 +70,18 @@ data class HomeState(
     val selectedIssue: Issue? = null,
     val showStatusChangeDialog: Boolean = false,
     val showCompleteConfirmDialog: Boolean = false,
-    val isUpdatingStatus: Boolean = false
+    val isUpdatingStatus: Boolean = false,
+
+    // ⭐ 구글 캘린더 관련
+    val isGoogleCalendarSheetOpen: Boolean = false,
+    val googleCalendarEvents: List<GoogleCalendarEvent> = emptyList(),
+    val isLoadingGoogleCalendar: Boolean = false,
+    val googleCalendarError: String? = null,
+    val isGoogleAuthenticated: Boolean = false,
+
+    // 🔐 로그인 상태
+    val isLoggedIn: Boolean = false,
+    val userInfo: UserInfo? = null
 ) : UiState
 
 sealed class HomeEffect : UiEffect {
@@ -67,4 +91,10 @@ sealed class HomeEffect : UiEffect {
     data class ShowError(val message: String) : HomeEffect()
     object ShowRefreshComplete : HomeEffect()
     data class ShowStatusUpdateSuccess(val message: String) : HomeEffect()
+    data class ShowGoogleCalendarError(val message: String) : HomeEffect()
+    object ShowGoogleCalendarLoadComplete : HomeEffect()
+
+    // 🔐 OAuth 관련
+    data class OpenBrowser(val url: String) : HomeEffect()  // 브라우저 열기
+    data class ShowMessage(val message: String) : HomeEffect()  // 일반 메시지
 }

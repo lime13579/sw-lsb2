@@ -6,10 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.domain.usecase.home.GetDashboardDataUseCase
 import com.example.domain.usecase.issue.GetIssueListUseCase
 import com.example.domain.usecase.unified.GetUnifiedItemsUseCase
+import com.example.domain.usecase.calendar.GoogleCalendarUseCases
 import com.example.domain.model.issue.IssueFilter
 import com.example.domain.model.issue.IssueSortType
 import com.example.domain.model.unified.ItemSource
-import com.example.data.local.CompletedIssuesManager  // ✅ 추가
+import com.example.data.local.CompletedIssuesManager
+import com.example.domain.usecase.auth.CheckLoginStatusUseCase
+import com.example.domain.usecase.auth.LogoutUseCase
+import com.example.domain.usecase.auth.SaveTokenUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -22,14 +26,17 @@ import javax.inject.Inject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val getDashboardDataUseCase: GetDashboardDataUseCase,
     private val getIssueListUseCase: GetIssueListUseCase,
     private val getUnifiedItemsUseCase: GetUnifiedItemsUseCase,
-    private val completedIssuesManager: CompletedIssuesManager  // ✅ 추가
+    private val completedIssuesManager: CompletedIssuesManager,
+    private val googleCalendarUseCases: GoogleCalendarUseCases,
+    private val checkLoginStatusUseCase: CheckLoginStatusUseCase,
+    private val saveTokenUseCase: SaveTokenUseCase,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -40,6 +47,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         handleIntent(HomeIntent.LoadDashboard)
+        checkLoginStatus()
     }
 
     fun handleIntent(intent: HomeIntent) {
@@ -120,6 +128,22 @@ class HomeViewModel @Inject constructor(
             is HomeIntent.CompleteIssue -> {
                 completeIssue(intent.issue)
             }
+
+            // ⭐ 구글 OAuth 관련
+            is HomeIntent.StartGoogleOAuth -> startGoogleOAuth()
+            is HomeIntent.CompleteGoogleOAuth -> completeGoogleOAuth(intent.token)
+            is HomeIntent.Logout -> logout()
+
+            // ⭐ 구글 캘린더 관련
+            is HomeIntent.OpenGoogleCalendarSheet -> {
+                _state.update { it.copy(isGoogleCalendarSheetOpen = true) }
+                handleIntent(HomeIntent.LoadGoogleCalendarEvents)
+            }
+            is HomeIntent.CloseGoogleCalendarSheet -> {
+                _state.update { it.copy(isGoogleCalendarSheetOpen = false) }
+            }
+            is HomeIntent.LoadGoogleCalendarEvents -> loadGoogleCalendarEvents()
+            is HomeIntent.RefreshGoogleCalendarEvents -> refreshGoogleCalendarEvents()
         }
     }
 
@@ -201,7 +225,7 @@ class HomeViewModel @Inject constructor(
                             try {
                                 val issueDate = dateFormat.parse(issue.createdDate.take(10))
                                 val isRecent = issueDate != null && issueDate.after(twoWeeksAgo)
-                                val isNotCompleted = !completedIssuesManager.isCompleted(issue.id)  // ✅ 완료한 이슈 필터링
+                                val isNotCompleted = !completedIssuesManager.isCompleted(issue.id)
                                 isRecent && isNotCompleted
                             } catch (e: Exception) {
                                 false
@@ -279,15 +303,11 @@ class HomeViewModel @Inject constructor(
         loadUnifiedItems()
     }
 
-    // ✅ 상태 변경 (UI만)
     private fun updateIssueStatus(issue: com.example.domain.model.issue.Issue, newStatusCode: String) {
         viewModelScope.launch {
             val newStatus = mapStatusCode(newStatusCode)
-
-            // 업데이트된 이슈 객체 생성
             val updatedIssue = issue.copy(status = newStatus)
 
-            // UI에서만 상태 변경
             val updatedIssues = _state.value.recentIssues.map { currentIssue ->
                 if (currentIssue.id == issue.id) {
                     updatedIssue
@@ -296,12 +316,11 @@ class HomeViewModel @Inject constructor(
                 }
             }
 
-            // recentIssues 업데이트 및 다이얼로그 닫기
             _state.update {
                 it.copy(
                     recentIssues = updatedIssues,
-                    showStatusChangeDialog = false,  // ✅ 다이얼로그 닫기
-                    selectedIssue = null  // ✅ 선택 해제
+                    showStatusChangeDialog = false,
+                    selectedIssue = null
                 )
             }
 
@@ -309,10 +328,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // ✅ 완료 처리 (로컬 저장 + UI 제거)
     private fun completeIssue(issue: com.example.domain.model.issue.Issue) {
         viewModelScope.launch {
-            // 다이얼로그 닫기
             _state.update {
                 it.copy(
                     showCompleteConfirmDialog = false,
@@ -320,10 +337,8 @@ class HomeViewModel @Inject constructor(
                 )
             }
 
-            // 완료한 이슈 ID를 로컬에 저장
             completedIssuesManager.addCompletedIssue(issue.id)
 
-            // UI에서 제거
             val updatedIssues = _state.value.recentIssues.filter { it.id != issue.id }
             _state.update {
                 it.copy(recentIssues = updatedIssues)
@@ -353,99 +368,216 @@ class HomeViewModel @Inject constructor(
             _effect.send(effect)
         }
     }
+
+    // ⭐ 로그인 상태 확인 (앱 시작 시)
+    private fun checkLoginStatus() {
+        viewModelScope.launch {
+            Log.d("GoogleCalendar", "Checking login status...")
+
+            checkLoginStatusUseCase().fold(
+                onSuccess = { userInfo ->
+                    _state.update {
+                        it.copy(
+                            isLoggedIn = userInfo != null,
+                            userInfo = userInfo,
+                            isGoogleAuthenticated = userInfo != null
+                        )
+                    }
+
+                    if (userInfo != null) {
+                        Log.d("GoogleCalendar", "User logged in: ${userInfo.email}")
+                    } else {
+                        Log.d("GoogleCalendar", "User not logged in")
+                    }
+                },
+                onFailure = { error ->
+                    Log.e("GoogleCalendar", "Login check failed: ${error.message}")
+                    _state.update {
+                        it.copy(
+                            isLoggedIn = false,
+                            userInfo = null,
+                            isGoogleAuthenticated = false
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    // ⭐ 구글 OAuth 시작 (브라우저로 이동)
+    private fun startGoogleOAuth() {
+        Log.d("GoogleCalendar", "Starting OAuth flow...")
+
+        val userId = _state.value.userInfo?.userId ?: 5L
+        val oauthUrl = "https://spring-env.eba-mdpim7pd.ap-southeast-2.elasticbeanstalk.com/oauth2/authorization/google?userId=$userId"
+
+        sendEffect(HomeEffect.OpenBrowser(oauthUrl))
+    }
+
+    // ⭐ Deep Link로부터 JWT 토큰 수신 완료
+    private fun completeGoogleOAuth(token: String) {
+        viewModelScope.launch {
+            Log.d("GoogleCalendar", "Completing OAuth with token...")
+
+            saveTokenUseCase(token)
+            checkLoginStatus()
+
+            sendEffect(HomeEffect.ShowMessage("구글 계정 연동 완료!"))
+            loadGoogleCalendarEvents()
+        }
+    }
+
+    // ⭐ 로그아웃
+    private fun logout() {
+        viewModelScope.launch {
+            val userId = _state.value.userInfo?.userId
+            if (userId != null) {
+                logoutUseCase(userId).fold(
+                    onSuccess = { message ->
+                        _state.update {
+                            it.copy(
+                                isLoggedIn = false,
+                                userInfo = null,
+                                isGoogleAuthenticated = false,
+                                googleCalendarEvents = emptyList()
+                            )
+                        }
+                        sendEffect(HomeEffect.ShowMessage(message))
+                    },
+                    onFailure = { error ->
+                        _state.update {
+                            it.copy(
+                                isLoggedIn = false,
+                                userInfo = null,
+                                isGoogleAuthenticated = false,
+                                googleCalendarEvents = emptyList()
+                            )
+                        }
+                        sendEffect(HomeEffect.ShowError(error.message ?: "로그아웃 실패"))
+                    }
+                )
+            }
+        }
+    }
+
+    // ⭐ 구글 캘린더 이벤트 로드
+    private fun loadGoogleCalendarEvents() {
+        viewModelScope.launch {
+            try {
+                _state.update { it.copy(isLoadingGoogleCalendar = true, googleCalendarError = null) }
+
+                val userInfoResult = googleCalendarUseCases.getGoogleUserInfo()
+
+                userInfoResult.fold(
+                    onSuccess = { userInfo ->
+                        _state.update { it.copy(isGoogleAuthenticated = userInfo.isAuthenticated) }
+
+                        if (!userInfo.isAuthenticated) {
+                            _state.update {
+                                it.copy(
+                                    isLoadingGoogleCalendar = false,
+                                    googleCalendarError = "구글 계정 연동이 필요합니다"
+                                )
+                            }
+                            sendEffect(HomeEffect.ShowGoogleCalendarError("구글 계정 연동이 필요합니다"))
+                            return@launch
+                        }
+
+                        val eventsResult = googleCalendarUseCases.getUpcomingGoogleEvents()
+
+                        eventsResult.fold(
+                            onSuccess = { events ->
+                                _state.update {
+                                    it.copy(
+                                        googleCalendarEvents = events,
+                                        isLoadingGoogleCalendar = false
+                                    )
+                                }
+                                sendEffect(HomeEffect.ShowGoogleCalendarLoadComplete)
+                            },
+                            onFailure = { error ->
+                                _state.update {
+                                    it.copy(
+                                        isLoadingGoogleCalendar = false,
+                                        googleCalendarError = error.message
+                                    )
+                                }
+                                sendEffect(HomeEffect.ShowGoogleCalendarError(
+                                    error.message ?: "캘린더 이벤트를 불러오는데 실패했습니다"
+                                ))
+                            }
+                        )
+                    },
+                    onFailure = { error ->
+                        _state.update {
+                            it.copy(
+                                isLoadingGoogleCalendar = false,
+                                googleCalendarError = error.message
+                            )
+                        }
+                        sendEffect(HomeEffect.ShowGoogleCalendarError(
+                            error.message ?: "사용자 정보를 확인하는데 실패했습니다"
+                        ))
+                    }
+                )
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        isLoadingGoogleCalendar = false,
+                        googleCalendarError = e.message
+                    )
+                }
+                sendEffect(HomeEffect.ShowGoogleCalendarError(
+                    e.message ?: "오류가 발생했습니다"
+                ))
+            }
+        }
+    }
+
+    // ⭐ 구글 캘린더 이벤트 새로고침
+    private fun refreshGoogleCalendarEvents() {
+        loadGoogleCalendarEvents()
+    }
+
     fun testAWSConnectionSimple() {
         viewModelScope.launch {
             Log.d("AWS_TEST", "========================================")
-            Log.d("AWS_TEST", "🚀 AWS 연결 테스트 시작")
-            Log.d("AWS_TEST", "========================================")
+            Log.d("AWS_TEST", "간단 테스트 시작")
 
             try {
                 withContext(Dispatchers.IO) {
-                    Log.d("AWS_TEST", "1️⃣ IO 스레드 진입 성공")
+                    Log.d("AWS_TEST", "IO 스레드 진입")
 
                     val client = OkHttpClient.Builder()
-                        .connectTimeout(30, TimeUnit.SECONDS)
-                        .readTimeout(30, TimeUnit.SECONDS)
-                        .writeTimeout(30, TimeUnit.SECONDS)
-                        .retryOnConnectionFailure(true)
+                        .connectTimeout(15, TimeUnit.SECONDS)
+                        .readTimeout(15, TimeUnit.SECONDS)
                         .build()
 
-                    Log.d("AWS_TEST", "2️⃣ OkHttpClient 생성 완료")
+                    Log.d("AWS_TEST", "OkHttpClient 생성 완료")
 
                     val url = "http://spring-env.eba-mdpim7pd.ap-southeast-2.elasticbeanstalk.com/"
-                    Log.d("AWS_TEST", "3️⃣ 접속 URL: $url")
+                    Log.d("AWS_TEST", "접속 시도: $url")
 
                     val request = Request.Builder()
                         .url(url)
                         .get()
-                        .addHeader("User-Agent", "Android-App")
                         .build()
 
-                    Log.d("AWS_TEST", "4️⃣ Request 생성 완료")
-                    Log.d("AWS_TEST", "5️⃣ 서버에 요청 전송 중...")
+                    Log.d("AWS_TEST", "Request 생성 완료")
 
                     val response = client.newCall(request).execute()
 
                     Log.d("AWS_TEST", "========================================")
-                    Log.d("AWS_TEST", "✅ 서버 응답 성공!")
-                    Log.d("AWS_TEST", "========================================")
-                    Log.d("AWS_TEST", "📊 응답 코드: ${response.code}")
-                    Log.d("AWS_TEST", "📊 응답 메시지: ${response.message}")
-                    Log.d("AWS_TEST", "📊 프로토콜: ${response.protocol}")
-
-                    val responseBody = response.body?.string()
-                    Log.d("AWS_TEST", "📄 응답 본문 길이: ${responseBody?.length ?: 0}")
-                    if (responseBody != null && responseBody.length < 500) {
-                        Log.d("AWS_TEST", "📄 응답 본문: $responseBody")
-                    } else if (responseBody != null) {
-                        Log.d("AWS_TEST", "📄 응답 본문 미리보기: ${responseBody.take(200)}...")
-                    }
-
-                    Log.d("AWS_TEST", "========================================")
-                    Log.d("AWS_TEST", "🎉 연결 테스트 완료!")
+                    Log.d("AWS_TEST", "✅ 응답 받음!")
+                    Log.d("AWS_TEST", "응답 코드: ${response.code}")
+                    Log.d("AWS_TEST", "응답 메시지: ${response.message}")
                     Log.d("AWS_TEST", "========================================")
 
                     response.close()
                 }
-            } catch (e: java.net.UnknownHostException) {
-                Log.e("AWS_TEST", "========================================")
-                Log.e("AWS_TEST", "❌ DNS 오류: 서버 주소를 찾을 수 없습니다")
-                Log.e("AWS_TEST", "💡 해결방법: 서버 URL이 올바른지 확인하세요")
-                Log.e("AWS_TEST", "에러: ${e.message}")
-                Log.e("AWS_TEST", "========================================")
-            } catch (e: java.net.SocketTimeoutException) {
-                Log.e("AWS_TEST", "========================================")
-                Log.e("AWS_TEST", "❌ 타임아웃: 서버가 응답하지 않습니다")
-                Log.e("AWS_TEST", "💡 해결방법: 서버가 실행 중인지 확인하세요")
-                Log.e("AWS_TEST", "에러: ${e.message}")
-                Log.e("AWS_TEST", "========================================")
-            } catch (e: java.net.ConnectException) {
-                Log.e("AWS_TEST", "========================================")
-                Log.e("AWS_TEST", "❌ 연결 실패: 서버에 연결할 수 없습니다")
-                Log.e("AWS_TEST", "💡 해결방법:")
-                Log.e("AWS_TEST", "  1. 서버가 실행 중인지 확인")
-                Log.e("AWS_TEST", "  2. 방화벽 설정 확인")
-                Log.e("AWS_TEST", "  3. 서버 포트 확인")
-                Log.e("AWS_TEST", "에러: ${e.message}")
-                Log.e("AWS_TEST", "========================================")
-            } catch (e: javax.net.ssl.SSLException) {
-                Log.e("AWS_TEST", "========================================")
-                Log.e("AWS_TEST", "❌ SSL 오류: HTTPS 인증서 문제")
-                Log.e("AWS_TEST", "에러: ${e.message}")
-                Log.e("AWS_TEST", "========================================")
-            } catch (e: java.io.IOException) {
-                Log.e("AWS_TEST", "========================================")
-                Log.e("AWS_TEST", "❌ IO 오류: 네트워크 문제")
-                Log.e("AWS_TEST", "💡 해결방법:")
-                Log.e("AWS_TEST", "  1. 인터넷 연결 확인")
-                Log.e("AWS_TEST", "  2. AndroidManifest.xml에 INTERNET 권한 확인")
-                Log.e("AWS_TEST", "  3. Cleartext traffic 설정 확인")
-                Log.e("AWS_TEST", "에러: ${e.message}")
-                Log.e("AWS_TEST", "========================================")
-                e.printStackTrace()
             } catch (e: Exception) {
                 Log.e("AWS_TEST", "========================================")
-                Log.e("AWS_TEST", "❌ 알 수 없는 에러 발생!")
+                Log.e("AWS_TEST", "❌ 에러 발생!")
                 Log.e("AWS_TEST", "에러 타입: ${e.javaClass.simpleName}")
                 Log.e("AWS_TEST", "에러 메시지: ${e.message}")
                 Log.e("AWS_TEST", "========================================")

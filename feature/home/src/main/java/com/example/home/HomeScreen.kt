@@ -37,6 +37,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,6 +45,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import android.util.Log
+import android.net.Uri
+
+
 import androidx.lifecycle.viewmodel.compose.viewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,11 +84,38 @@ fun HomeScreen(
                 ) == PackageManager.PERMISSION_GRANTED -> {
                     Log.d("Permission", "알림 권한이 이미 허용되어 있습니다")
                 }
+
+                is HomeEffect.OpenBrowser -> {
+                    Log.d("GoogleCalendar", "Opening browser: ${effect.url}")
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(effect.url))
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        Log.e("GoogleCalendar", "Failed to open browser", e)
+                    }
+                }
+
+                // 🔐 일반 메시지 표시 (새로 추가)
+                is HomeEffect.ShowMessage -> {
+                    Log.d("GoogleCalendar", "Message: ${effect.message}")
+                    // TODO: Snackbar 또는 Toast로 표시
+                }
+
+                // ⭐ 구글 캘린더 에러 (기존)
+                is HomeEffect.ShowGoogleCalendarError -> {
+                    Log.d("GoogleCalendar", "Error: ${effect.message}")
+                }
+                is HomeEffect.ShowGoogleCalendarLoadComplete -> {
+                    Log.d("GoogleCalendar", "Load complete")
+                }
+
                 else -> {
                     notificationPermissionLauncher.launch(permission)
                 }
             }
+
         }
+
     }
     // Drawer 상태 동기화
     LaunchedEffect(state.isDrawerOpen) {
@@ -124,6 +155,13 @@ fun HomeScreen(
                 // 🆕 추가
                 is HomeEffect.ShowStatusUpdateSuccess -> {
                     // TODO: 성공 메시지 스낵바 표시
+                }
+                // ⭐ 구글 캘린더 Effect
+                is HomeEffect.ShowGoogleCalendarError -> {
+                    Log.d("GoogleCalendar", "Error: ${effect.message}")
+                }
+                is HomeEffect.ShowGoogleCalendarLoadComplete -> {
+                    Log.d("GoogleCalendar", "Load complete")
                 }
             }
         }
@@ -201,15 +239,28 @@ fun HomeScreen(
                                         tint = Color(0xFF4CAF50)
                                     )
                                 }
+                                // ⭐ 구글 캘린더 아이콘 버튼 (별표)
+                                IconButton(
+                                    onClick = {
+                                        viewModel.handleIntent(HomeIntent.OpenGoogleCalendarSheet)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Star,
+                                        contentDescription = "구글 캘린더",
+                                        tint = Color(0xFFFFD700) // 금색
+                                    )
+                                }
+                                // 통합 일정 아이콘 버튼
                                 IconButton(
                                     onClick = {
                                         viewModel.handleIntent(HomeIntent.OpenUnifiedSheet)
                                     }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Star, // 통합 아이콘
+                                        imageVector = Icons.Default.List,
                                         contentDescription = "통합 일정",
-                                        tint = Color(0xFFFFD700) // 금색
+                                        tint = Color(0xFF2196F3) // 파란색
                                     )
                                 }
                                 // 캘린더 아이콘 버튼 (최근 이슈 조회)
@@ -424,11 +475,29 @@ fun HomeScreen(
                         sheetState = bottomSheetState
                     )
                 }
+
+                // ⭐ 구글 캘린더 BottomSheet
+                if (state.isGoogleCalendarSheetOpen) {
+                    GoogleCalendarBottomSheet(
+                        events = state.googleCalendarEvents,
+                        isLoading = state.isLoadingGoogleCalendar,
+                        isAuthenticated = state.isGoogleAuthenticated,
+                        error = state.googleCalendarError,
+                        onRefresh = {
+                            viewModel.handleIntent(HomeIntent.RefreshGoogleCalendarEvents)
+                        },
+                        onDismiss = {
+                            viewModel.handleIntent(HomeIntent.CloseGoogleCalendarSheet)
+                        },
+                        sheetState = bottomSheetState
+                    )
+                }
+
                 if (showAwsTestDialog) {
                     AwsTestDialog(
                         onDismiss = { showAwsTestDialog = false },
 
-                    )
+                        )
                 }
             }
         }
@@ -455,68 +524,25 @@ fun ProjectDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
-// ✨ 그라디언트 헤더
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFFA27CEE),
-                                    Color(0xFFCBAAEF)
-                                )
-                            )
-                        )
-                        .padding(24.dp)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                // 아이콘 배경
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .background(Color.White.copy(alpha = 0.2f), CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
-
-                                Column {
-                                    Text(
-                                        text = "프로젝트",
-                                        fontSize = 24.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        text = "${projects.size}개 진행중",
-                                        fontSize = 13.sp,
-                                        color = Color.White.copy(alpha = 0.8f)
-                                    )
-                                }
-                            }
-
-                            IconButton(onClick = onClose) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "닫기",
-                                    tint = Color.White
-                                )
-                            }
-                        }
+                    Text(
+                        text = "프로젝트 선택",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "닫기",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     }
                 }
             }
@@ -582,21 +608,14 @@ fun ProjectDrawerContent(
                                         else
                                             MaterialTheme.colorScheme.onSurface
                                     )
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = if (selectedProject?.projectNo == project.projectNo)  // ← 이렇게!
-                                            Color(0xFF667EEA).copy(alpha = 0.2f)
+                                    Text(
+                                        text = "번호: ${project.projectNo}",
+                                        fontSize = 12.sp,
+                                        color = if (selectedProject?.projectNo == project.projectNo)
+                                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                                         else
-                                            Color(0xFFE2E8F0)
-                                    ) {
-                                        Text(
-                                            text = "#${project.projectNo}",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = if (selectedProject?.projectNo == project.projectNo) Color(0xFF667EEA) else Color(0xFF718096),  // ← 이것도!
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
+                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    )
                                 }
                             }
                         }
@@ -2532,4 +2551,376 @@ fun IssueCompleteConfirmDialog(
 
         }
     )
+}
+
+// ⭐ 구글 캘린더 BottomSheet
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GoogleCalendarBottomSheet(
+    events: List<com.example.domain.model.calendar.GoogleCalendarEvent>,
+    isLoading: Boolean,
+    isAuthenticated: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+    onDismiss: () -> Unit,
+    sheetState: SheetState
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.fillMaxHeight(0.8f)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
+        ) {
+            // 헤더
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        tint = Color(0xFFFFD700),
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text(
+                        text = "구글 캘린더",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // 새로고침 버튼
+                    IconButton(onClick = onRefresh) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "새로고침"
+                        )
+                    }
+
+                    // 닫기 버튼
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "닫기"
+                        )
+                    }
+                }
+            }
+
+            Divider(modifier = Modifier.padding(bottom = 16.dp))
+
+            // 내용
+            when {
+                isLoading -> {
+                    // 로딩 상태
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            CircularProgressIndicator()
+                            Text(
+                                text = "구글 캘린더 불러오는 중...",
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                }
+
+                !isAuthenticated -> {
+                    // 인증되지 않은 상태
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.padding(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = Color(0xFFFF9800),
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Text(
+                                text = "구글 계정 연동 필요",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "구글 캘린더 일정을 보려면\n구글 계정 연동이 필요합니다.",
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            // 수정 후:
+                            Button(
+                                onClick = {
+                                    Log.d("GoogleCalendar", "구글 연동 버튼 클릭!")
+                                    viewModel.handleIntent(HomeIntent.StartGoogleOAuth)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF4285F4)
+                                )
+                            ) {
+                                Text("구글 계정 연동하기")
+                            }
+                        }
+                    }
+                }
+
+                error != null -> {
+                    // 에러 상태
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.padding(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = Color.Red,
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Text(
+                                text = "오류 발생",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = error,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(onClick = onRefresh) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = null
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("다시 시도")
+                            }
+                        }
+                    }
+                }
+
+                events.isEmpty() -> {
+                    // 일정이 없는 상태
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.padding(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DateRange,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Text(
+                                text = "예정된 일정이 없습니다",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "앞으로 7일간 일정이 없습니다.",
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                }
+
+                else -> {
+                    // 일정 목록
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(events) { event ->
+                            GoogleCalendarEventCard(event = event)
+                        }
+
+                        item {
+                            Spacer(modifier = Modifier.height(32.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ⭐ 구글 캘린더 이벤트 카드
+@Composable
+fun GoogleCalendarEventCard(
+    event: com.example.domain.model.calendar.GoogleCalendarEvent
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // 제목과 상태
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = event.title,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+
+                // 상태 뱃지
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = when (event.status) {
+                        com.example.domain.model.calendar.CalendarEventStatus.CONFIRMED -> Color(0xFF4CAF50)
+                        com.example.domain.model.calendar.CalendarEventStatus.TENTATIVE -> Color(0xFFFF9800)
+                        com.example.domain.model.calendar.CalendarEventStatus.CANCELLED -> Color(0xFFF44336)
+                        else -> Color.Gray
+                    }.copy(alpha = 0.2f)
+                ) {
+                    Text(
+                        text = when (event.status) {
+                            com.example.domain.model.calendar.CalendarEventStatus.CONFIRMED -> "확정"
+                            com.example.domain.model.calendar.CalendarEventStatus.TENTATIVE -> "임시"
+                            com.example.domain.model.calendar.CalendarEventStatus.CANCELLED -> "취소"
+                            else -> "알 수 없음"
+                        },
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = when (event.status) {
+                            com.example.domain.model.calendar.CalendarEventStatus.CONFIRMED -> Color(0xFF4CAF50)
+                            com.example.domain.model.calendar.CalendarEventStatus.TENTATIVE -> Color(0xFFFF9800)
+                            com.example.domain.model.calendar.CalendarEventStatus.CANCELLED -> Color(0xFFF44336)
+                            else -> Color.Gray
+                        }
+                    )
+                }
+            }
+
+            // 시간 정보
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+
+                val timeFormatter = java.time.format.DateTimeFormatter.ofPattern(
+                    if (event.isAllDayEvent) "yyyy년 M월 d일" else "yyyy년 M월 d일 HH:mm"
+                )
+
+                Text(
+                    text = if (event.isAllDayEvent) {
+                        "${event.startTime.format(timeFormatter)} (종일)"
+                    } else {
+                        val endFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+                        "${event.startTime.format(timeFormatter)} - ${event.endTime.format(endFormatter)}"
+                    },
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                )
+            }
+
+            // 설명
+            event.description?.let { description ->
+                if (description.isNotBlank()) {
+                    Text(
+                        text = description,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            // 위치
+            event.location?.let { location ->
+                if (location.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Place,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = location,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                    }
+                }
+            }
+
+            // 주최자
+            event.organizer?.displayName?.let { organizer ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "주최: $organizer",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        }
+    }
 }
