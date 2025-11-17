@@ -1,9 +1,7 @@
 package com.example.myapplication
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -29,17 +27,13 @@ import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import androidx.activity.compose.setContent
-import androidx.lifecycle.lifecycleScope
-import com.example.domain.usecase.auth.SaveTokenUseCase
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var fcmRepository: FcmRepository
-    lateinit var saveTokenUseCase: SaveTokenUseCase
+
     companion object {
         private const val TAG = "MainActivity"
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
@@ -47,13 +41,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleDeepLink(intent)
+
         // FCM 토큰 가져오기
         getFCMToken()
 
         // 알림 권한 요청
         requestNotificationPermission()
-
 
         setContent {
             MyApplicationTheme {
@@ -66,42 +59,7 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    override fun onNewIntent(newIntent: Intent) {
-        super.onNewIntent(newIntent)
-        setIntent(newIntent)
-        handleDeepLink(newIntent)
-    }
-    private fun handleDeepLink(intent: Intent?) {
-        val data: Uri? = intent?.data
 
-        Log.d("MainActivity", "=================================")
-        Log.d("MainActivity", "Intent received: $intent")
-        Log.d("MainActivity", "Data URI: $data")
-
-        if (data?.scheme == "pimpapp" &&
-            data.host == "oauth2" &&
-            data.path == "/callback") {
-
-            val token = data.getQueryParameter("token")
-            Log.d("MainActivity", "Token received: ${token?.take(20)}...")
-
-            if (token != null) {
-                lifecycleScope.launch {
-                    try {
-                        saveTokenUseCase(token)
-                        Log.d("MainActivity", "✅ Token saved successfully!")
-                    } catch (e: Exception) {
-                        Log.e("MainActivity", "❌ Failed to save token", e)
-                    }
-                }
-            } else {
-                Log.e("MainActivity", "❌ Token is null in deep link")
-            }
-        } else {
-            Log.d("MainActivity", "Not a OAuth callback deep link")
-        }
-        Log.d("MainActivity", "=================================")
-    }
     /**
      * FCM 토큰 가져오기
      */
@@ -180,6 +138,7 @@ class MainActivity : ComponentActivity() {
             )
         }
     }
+
     /**
      * 권한 요청 결과 처리
      */
@@ -231,5 +190,4 @@ fun AppNavigation() {
             )
         }
     }
-
 }

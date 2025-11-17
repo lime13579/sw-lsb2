@@ -16,7 +16,7 @@ android {
     }
     defaultConfig {
         applicationId = "com.example.myapplication"
-        minSdk = 26
+        minSdk = 24
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -71,7 +71,7 @@ android {
         implementation(libs.androidx.ui.graphics)
         implementation(libs.androidx.ui.tooling.preview)
         implementation(libs.androidx.material3)
-        implementation("androidx.datastore:datastore-preferences:1.0.0")
+
         // Hilt
         implementation(libs.hilt.android)
         ksp(libs.hilt.compiler)
