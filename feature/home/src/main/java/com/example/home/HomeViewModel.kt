@@ -22,6 +22,7 @@ import javax.inject.Inject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
+import com.example.domain.usecase.calendar.GetCalendarEventsUseCase  // ✅ 유지
 import kotlinx.coroutines.withContext
 
 @HiltViewModel
@@ -29,7 +30,8 @@ class HomeViewModel @Inject constructor(
     private val getDashboardDataUseCase: GetDashboardDataUseCase,
     private val getIssueListUseCase: GetIssueListUseCase,
     private val getUnifiedItemsUseCase: GetUnifiedItemsUseCase,
-    private val completedIssuesManager: CompletedIssuesManager  // ✅ 추가
+    private val completedIssuesManager: CompletedIssuesManager,  // ✅ 추가
+    private val getCalendarEventsUseCase: GetCalendarEventsUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -72,6 +74,7 @@ class HomeViewModel @Inject constructor(
             is HomeIntent.LoadRecentIssues -> loadRecentIssues()
             is HomeIntent.OpenUnifiedSheet -> {
                 _state.update { it.copy(isUnifiedSheetOpen = true) }
+                handleIntent(HomeIntent.LoadUnifiedItems)
                 handleIntent(HomeIntent.LoadUnifiedItems)
             }
             is HomeIntent.CloseUnifiedSheet -> {
@@ -120,9 +123,54 @@ class HomeViewModel @Inject constructor(
             is HomeIntent.CompleteIssue -> {
                 completeIssue(intent.issue)
             }
+
+            // 🆕 캘린더 관련 수정
+            is HomeIntent.StartGoogleCalendarAuth -> {
+                startGoogleCalendarAuth()  // 동작 변경됨
+            }
+            // ❌ 삭제: is HomeIntent.HandleOAuthCallback -> { ... }
+            is HomeIntent.LoadGoogleCalendarEvents -> {
+                loadGoogleCalendarEvents()
+            }
+            is HomeIntent.CloseCalendarSheet -> {
+                _state.update { it.copy(isCalendarSheetOpen = false) }
+            }
         }
     }
+    private fun startGoogleCalendarAuth() {
+        sendEffect(HomeEffect.RequestCalendarPermission)
+    }
+    private fun loadGoogleCalendarEvents() {
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoadingCalendarEvents = true,
+                    isCalendarSheetOpen = true
+                )
+            }
 
+            try {
+                getCalendarEventsUseCase()
+                    .catch { throwable ->
+                        _state.update { it.copy(isLoadingCalendarEvents = false) }
+                        sendEffect(HomeEffect.ShowCalendarError(
+                            throwable.message ?: "캘린더 로드 실패"
+                        ))
+                    }
+                    .collect { events ->
+                        _state.update {
+                            it.copy(
+                                isLoadingCalendarEvents = false,
+                                calendarEvents = events
+                            )
+                        }
+                    }
+            } catch (e: Exception) {
+                _state.update { it.copy(isLoadingCalendarEvents = false) }
+                sendEffect(HomeEffect.ShowCalendarError("캘린더 로드 실패"))
+            }
+        }
+    }
     private fun selectProject(project: com.example.domain.model.home.Project) {
         viewModelScope.launch {
             _state.update {
@@ -453,4 +501,5 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
 }

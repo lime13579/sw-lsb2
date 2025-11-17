@@ -3,7 +3,7 @@ package com.example.data.di
 import com.example.data.repository.AuthRepositoryImpl
 import com.example.domain.repository.AuthRepository
 import com.example.data.manager.TokenManagerImpl
-import com.example.data.repository.CalendarRepositoryImpl
+import com.example.data.repository.LocalCalendarRepositoryImpl
 import com.example.data.repository.MockUnifiedRepositoryImpl
 import com.example.domain.manager.TokenManager
 import com.example.domain.repository.CalendarRepository
@@ -35,7 +35,7 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindCalendarRepository(
-        calendarRepositoryImpl: CalendarRepositoryImpl
+        localCalendarRepositoryImpl: LocalCalendarRepositoryImpl  // 🆕 Local로 변경
     ): CalendarRepository
 }
 

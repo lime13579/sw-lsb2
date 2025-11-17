@@ -24,6 +24,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
+import kotlin.jvm.java
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -49,6 +50,13 @@ object NetworkModule {
         return AuthInterceptor(tokenManager)
     }
 
+    // 🆕 GsonConverterFactory Provider 추가
+    @Provides
+    @Singleton
+    fun provideGsonConverterFactory(): GsonConverterFactory {
+        return GsonConverterFactory.create()
+    }
+
     @Provides
     @Singleton
     fun provideOkHttpClient(
@@ -68,12 +76,13 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideRetrofit(
-        okHttpClient: OkHttpClient
+        okHttpClient: OkHttpClient,
+        gsonConverterFactory: GsonConverterFactory  // 🆕 매개변수 추가
     ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(gsonConverterFactory)  // 🆕 주입받은 것 사용
             .build()
     }
 
@@ -106,12 +115,13 @@ object NetworkModule {
     @Singleton
     @Named("dashboard")
     fun provideDashboardRetrofit(
-        okHttpClient: OkHttpClient
+        okHttpClient: OkHttpClient,
+        gsonConverterFactory: GsonConverterFactory  // 🆕 매개변수 추가
     ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(DASHBOARD_BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(gsonConverterFactory)  // 🆕 주입받은 것 사용
             .build()
     }
 
@@ -130,14 +140,16 @@ object NetworkModule {
     ): IssueApiService {
         return dashboardRetrofit.create(IssueApiService::class.java)
     }
+
     // ========================================
     // AWS 서버 (새로 추가)
     // ========================================
-
     @Provides
     @Singleton
     @Named("aws")
-    fun provideAwsRetrofit(): Retrofit {
+    fun provideAwsRetrofit(
+        gsonConverterFactory: GsonConverterFactory  // 🆕 매개변수 추가
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl("http://spring-env.eba-mdpim7pd.ap-southeast-2.elasticbeanstalk.com/")
             .client(
@@ -147,7 +159,7 @@ object NetworkModule {
                     .writeTimeout(30, TimeUnit.SECONDS)
                     .build()
             )
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(gsonConverterFactory)  // 🆕 주입받은 것 사용
             .build()
     }
 
@@ -175,4 +187,5 @@ object NetworkModule {
     fun provideAwsScheduleApiService(@Named("aws") retrofit: Retrofit): AwsScheduleApiService {
         return retrofit.create(AwsScheduleApiService::class.java)
     }
+
 }

@@ -37,14 +37,21 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import android.util.Log
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -57,7 +64,19 @@ fun HomeScreen(
     val bottomSheetState = rememberModalBottomSheetState()
     val context = LocalContext.current
     var showAwsTestDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            viewModel.handleIntent(HomeIntent.LoadGoogleCalendarEvents)
+        } else {
+            scope.launch {
+                snackbarHostState.showSnackbar("캘린더 권한이 필요합니다")
+            }
+        }
+    }
     // 알림 권한 요청 Launcher
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -102,28 +121,29 @@ fun HomeScreen(
         }
     }
 
-    // Effect 처리
     LaunchedEffect(viewModel.effect) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                is HomeEffect.NavigateToTaskList -> {
-                    // TODO: 태스크 목록으로 이동
-                }
-                is HomeEffect.NavigateToStatusChart -> {
-                    // TODO: 상태 차트로 이동
-                }
-                is HomeEffect.NavigateToTypeChart -> {
-                    // TODO: 타입 차트로 이동
-                }
+                is HomeEffect.NavigateToTaskList -> { /* TODO */ }
+                is HomeEffect.NavigateToStatusChart -> { /* TODO */ }
+                is HomeEffect.NavigateToTypeChart -> { /* TODO */ }
                 is HomeEffect.ShowError -> {
-                    // TODO: 에러 스낵바 표시
+                    snackbarHostState.showSnackbar(effect.message)
                 }
                 is HomeEffect.ShowRefreshComplete -> {
-                    // TODO: 새로고침 완료 메시지
+                    snackbarHostState.showSnackbar("새로고침 완료")
                 }
-                // 🆕 추가
                 is HomeEffect.ShowStatusUpdateSuccess -> {
-                    // TODO: 성공 메시지 스낵바 표시
+                    snackbarHostState.showSnackbar(effect.message)
+                }
+                // 🆕 OAuth 브라우저 대신 권한 요청
+                is HomeEffect.RequestCalendarPermission -> {
+                    calendarPermissionLauncher.launch(
+                        android.Manifest.permission.READ_CALENDAR
+                    )
+                }
+                is HomeEffect.ShowCalendarError -> {
+                    snackbarHostState.showSnackbar(effect.message)
                 }
             }
         }
@@ -145,7 +165,12 @@ fun HomeScreen(
         },
         gesturesEnabled = true
     ) {
-        Scaffold { paddingValues ->
+        Scaffold (
+            // 🆕 SnackbarHost 추가
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState)
+            }
+        ) { paddingValues ->
             Box(modifier = Modifier.padding(paddingValues)) {
                 Column(
                     modifier = Modifier.fillMaxSize()
@@ -203,13 +228,16 @@ fun HomeScreen(
                                 }
                                 IconButton(
                                     onClick = {
-                                        viewModel.handleIntent(HomeIntent.OpenUnifiedSheet)
+                                        viewModel.handleIntent(HomeIntent.StartGoogleCalendarAuth)
                                     }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Star, // 통합 아이콘
-                                        contentDescription = "통합 일정",
-                                        tint = Color(0xFFFFD700) // 금색
+                                        imageVector = Icons.Default.Star,
+                                        contentDescription = "Google Calendar 연동",
+                                        tint = if (state.calendarEvents.isNotEmpty())
+                                            Color(0xFFFFD700)
+                                        else
+                                            Color.Gray
                                     )
                                 }
                                 // 캘린더 아이콘 버튼 (최근 이슈 조회)
@@ -245,6 +273,16 @@ fun HomeScreen(
                         }
 
 // 통합 일정 BottomSheet
+                        if (state.isCalendarSheetOpen) {
+                            GoogleCalendarBottomSheet(
+                                events = state.calendarEvents,
+                                isLoading = state.isLoadingCalendarEvents,
+                                onDismiss = {
+                                    viewModel.handleIntent(HomeIntent.CloseCalendarSheet)
+                                },
+                                sheetState = rememberModalBottomSheetState()
+                            )
+                        }
                         if (state.isUnifiedSheetOpen) {
                             UnifiedBottomSheet(
                                 items = state.unifiedItems,
@@ -431,6 +469,14 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+        if (state.isCalendarSheetOpen) {
+            GoogleCalendarBottomSheet(
+                events = state.calendarEvents,
+                isLoading = state.isLoadingCalendarEvents,
+                onDismiss = { viewModel.handleIntent(HomeIntent.CloseCalendarSheet) },
+                sheetState = rememberModalBottomSheetState()
+            )
         }
     }
 }

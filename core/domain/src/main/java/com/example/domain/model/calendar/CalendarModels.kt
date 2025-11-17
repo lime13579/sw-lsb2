@@ -3,7 +3,7 @@ package com.example.domain.model.calendar
 
 data class CalendarEvent(
     val id: String,
-    val summary: String,
+    val title: String,
     val startDate: String,
     val endDate: String,
     val description: String?,

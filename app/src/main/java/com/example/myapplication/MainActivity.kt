@@ -27,7 +27,8 @@ import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
+import android.content.Intent
+import android.net.Uri
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
         // 알림 권한 요청
         requestNotificationPermission()
 
+        // 🆕 OAuth 콜백 처리
         setContent {
             MyApplicationTheme {
                 Surface(
@@ -59,7 +61,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
     /**
      * FCM 토큰 가져오기
      */

@@ -3,6 +3,7 @@ package com.example.home
 import com.example.domain.base.UiIntent
 import com.example.domain.base.UiState
 import com.example.domain.base.UiEffect
+import com.example.domain.model.calendar.CalendarEvent
 import com.example.domain.model.home.DashboardData
 import com.example.domain.model.issue.Issue
 import com.example.domain.model.unified.UnifiedItem
@@ -35,6 +36,9 @@ sealed class HomeIntent : UiIntent {
     data class ConfirmCompleteIssue(val issue: Issue) : HomeIntent()
     object CancelCompleteIssue : HomeIntent()
     data class CompleteIssue(val issue: Issue) : HomeIntent()
+    object StartGoogleCalendarAuth : HomeIntent()
+    object LoadGoogleCalendarEvents : HomeIntent()
+    object CloseCalendarSheet : HomeIntent()
 }
 
 data class HomeState(
@@ -57,7 +61,11 @@ data class HomeState(
     val selectedIssue: Issue? = null,
     val showStatusChangeDialog: Boolean = false,
     val showCompleteConfirmDialog: Boolean = false,
-    val isUpdatingStatus: Boolean = false
+    val isUpdatingStatus: Boolean = false,
+    val isCalendarSheetOpen: Boolean = false,
+    val isLoadingCalendarEvents: Boolean = false,
+    val calendarEvents: List<CalendarEvent> = emptyList(),
+
 ) : UiState
 
 sealed class HomeEffect : UiEffect {
@@ -67,4 +75,7 @@ sealed class HomeEffect : UiEffect {
     data class ShowError(val message: String) : HomeEffect()
     object ShowRefreshComplete : HomeEffect()
     data class ShowStatusUpdateSuccess(val message: String) : HomeEffect()
+    object RequestCalendarPermission : HomeEffect()
+    data class ShowCalendarError(val message: String) : HomeEffect()
+
 }
