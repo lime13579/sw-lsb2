@@ -12,6 +12,7 @@ import com.example.network.api.ProjectApiService
 import com.example.network.api.IssueApiService
 import com.example.network.api.MeApiService
 import com.example.network.api.CodeApiService
+import com.example.network.api.NotionApiService
 import com.example.network.interceptor.AuthInterceptor
 import dagger.Module
 import dagger.Provides
@@ -188,4 +189,19 @@ object NetworkModule {
         return retrofit.create(AwsScheduleApiService::class.java)
     }
 
+    @Provides
+    @Singleton
+    fun provideNotionApiService(): NotionApiService {
+        return Retrofit.Builder()
+            .baseUrl("https://api.notion.com/")
+            .client(
+                OkHttpClient.Builder()
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .build()
+            )
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(NotionApiService::class.java)
+    }
 }

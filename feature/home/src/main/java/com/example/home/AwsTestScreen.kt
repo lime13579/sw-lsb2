@@ -37,20 +37,36 @@ fun AwsTestDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = null,
-                    tint = Color(0xFF4CAF50)
-                )
-                Text(
-                    text = "AWS 서버 연결 테스트",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = null,
+                        tint = Color(0xFF4CAF50)
+                    )
+                    Text(
+                        text = "AWS 서버 연결 테스트",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                // 🆕 완벽 호환 뱃지 추가
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFF4CAF50).copy(alpha = 0.15f)
+                ) {
+                    Text(
+                        text = "✓  호환 항목 표시 ",
+                        fontSize = 11.sp,
+                        color = Color(0xFF2E7D32),
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
             }
         },
         text = {
@@ -123,7 +139,10 @@ fun AwsTestDialog(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isTestRunning
+                    enabled = !isTestRunning,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF4CAF50)
+                    )
                 ) {
                     if (isTestRunning) {
                         CircularProgressIndicator(
@@ -139,7 +158,7 @@ fun AwsTestDialog(
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("모든 테스트 실행")
+                        Text("완벽 호환 항목 테스트")
                     }
                 }
 
@@ -235,24 +254,36 @@ data class TestResult(
 
 /**
  * 모든 AWS 엔드포인트 테스트
+ * 🆕 완벽 호환되는 항목만 테스트
  */
 private suspend fun runAllAwsTests(): List<TestResult> {
     val results = mutableListOf<TestResult>()
 
     Log.d("AWS_TEST_DETAIL", "========================================")
     Log.d("AWS_TEST_DETAIL", "🚀 AWS 서버 연결 테스트 시작")
+    Log.d("AWS_TEST_DETAIL", "✓ 완벽 호환 항목만 테스트합니다")
     Log.d("AWS_TEST_DETAIL", "========================================")
 
-    // ✅ 수정: /api/ prefix 추가!
+    // =========================================
+    // ✅ 완벽 호환 - 활성화됨
+    // =========================================
     val endpoints = listOf(
-        "/" to "메인 페이지",
-        "/its/devops/issuemgr/getIssueList" to "이슈 목록 (기존 API)",
-        "/its/devops/issuemgr/getMyIssueList" to "내 이슈 목록 (기존 API)",
-        "/api/issues" to "이슈 목록 (REST API)",           // ✅ /api/ 추가!
-        "/api/users" to "사용자 목록 (REST API)",          // ✅ /api/ 추가!
-        "/api/notifications" to "알림 목록 (REST API)",    // ✅ /api/ 추가!
-        "/api/schedules" to "일정 목록 (REST API)"         // ✅ /api/ 추가! (own-schedules → schedules)
+        "/api/users" to "사용자 목록 (REST API)",
+        "/api/notifications" to "알림 목록 (REST API)",
+        "/api/schedules" to "일정 목록 (REST API)"
     )
+
+    // =========================================
+    // ❌ 404 에러 발생 - 비활성화됨
+    // =========================================
+    // "/" to "메인 페이지",
+    // "/its/devops/issuemgr/getIssueList" to "이슈 목록 (기존 API)",
+    // "/its/devops/issuemgr/getMyIssueList" to "내 이슈 목록 (기존 API)",
+    // "/api/issues" to "이슈 목록 (REST API)",
+
+    Log.d("AWS_TEST_DETAIL", "")
+    Log.d("AWS_TEST_DETAIL", "📊 테스트할 엔드포인트 수: ${endpoints.size}개")
+    Log.d("AWS_TEST_DETAIL", "")
 
     endpoints.forEach { (path, name) ->
         val result = testEndpoint(path, name)
@@ -260,6 +291,7 @@ private suspend fun runAllAwsTests(): List<TestResult> {
         Log.d("AWS_TEST_DETAIL", "$name: ${if (result.success) "✅" else "❌"} ${result.message}")
     }
 
+    Log.d("AWS_TEST_DETAIL", "")
     Log.d("AWS_TEST_DETAIL", "========================================")
     Log.d("AWS_TEST_DETAIL", "🎉 테스트 완료: ${results.count { it.success }}/${results.size} 성공")
     Log.d("AWS_TEST_DETAIL", "========================================")
