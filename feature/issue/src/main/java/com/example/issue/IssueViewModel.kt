@@ -16,7 +16,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
+import com.example.data.notification.IssueNotificationManager
+import com.example.data.notification.DailyIssueAlarmManager
 @HiltViewModel
 class IssueViewModel @Inject constructor(
     private val getIssueListUseCase: GetIssueListUseCase,
@@ -24,7 +25,10 @@ class IssueViewModel @Inject constructor(
     private val createIssueUseCase: CreateIssueUseCase,
     private val updateIssueUseCase: UpdateIssueUseCase,
     private val deleteIssueUseCase: DeleteIssueUseCase,
-    private val getIssueOptionsUseCase: GetIssueOptionsUseCase
+    private val getIssueOptionsUseCase: GetIssueOptionsUseCase,
+    private val notificationManager: IssueNotificationManager,  // 🆕 추가
+    private val dailyAlarmManager: DailyIssueAlarmManager      // 🆕 추가
+
 ) : ViewModel() {
     
     private val _state = MutableStateFlow(IssueState())
@@ -73,6 +77,9 @@ class IssueViewModel @Inject constructor(
             is IssueIntent.UpdateIssue -> updateIssue(intent)
             is IssueIntent.DeleteIssue -> deleteIssue()
             is IssueIntent.LoadIssueOptions -> loadIssueOptions()
+
+            is IssueIntent.UpdateNotificationDays -> updateNotificationDays(intent.days)
+            is IssueIntent.UpdateNotificationHour -> updateNotificationHour(intent.hour)  // 🆕
         }
     }
     
@@ -300,13 +307,13 @@ class IssueViewModel @Inject constructor(
             ) 
         }
     }
-    
+
     private fun createIssue(intent: IssueIntent.CreateIssue) {
         viewModelScope.launch {
             _state.update { it.copy(isCreating = true) }
             val currentState = _state.value
             val projectId = currentState.selectedProjectId ?: return@launch
-            // projectNo는 별도 입력 없이, 선택된 프로젝트(selectedProjectId)만 사용
+
             createIssueUseCase(
                 title = intent.title,
                 description = intent.description,
@@ -315,19 +322,41 @@ class IssueViewModel @Inject constructor(
                 importanceCd = intent.importanceCd,
                 startDate = intent.startDate,
                 endDate = intent.endDate,
-                projectNo = projectId // <- 여기만 사용
-            ).onSuccess {
+                projectNo = projectId
+            ).onSuccess { isSuccess ->  // 🆕 Boolean으로 받음
                 _state.update { it.copy(isCreating = false) }
+
+                // 🆕 임시 이슈 ID 생성 (실제로는 서버에서 받아야 함)
+                val tempIssueId = "${projectId}_${System.currentTimeMillis()}"
+
+                // 즉시 알림 1회
+                notificationManager.showIssueCreatedNotification(
+                    issueId = tempIssueId,
+                    issueTitle = intent.title,
+                    priority = mapStringToIssuePriority(intent.priorityCd),
+                    projectName = currentState.projects.find { it.first == projectId }?.second
+                )
+
+                dailyAlarmManager.scheduleDailyAlarm(
+                    issueId = tempIssueId,
+                    issueTitle = intent.title,
+                    priority = intent.priorityCd,
+                    days = currentState.createForm.notificationDays,
+                    hour = currentState.createForm.notificationHour  // 🆕 시간 전달
+                )
+
                 sendEffect(IssueEffect.ShowCreateSuccess)
                 backFromCreate()
-                loadIssues() // 목록 새로고침
+                loadIssues()
             }.onFailure { exception ->
                 _state.update { it.copy(isCreating = false) }
                 sendEffect(IssueEffect.ShowError(exception.message ?: "이슈 등록 실패"))
             }
         }
     }
-    
+
+
+
     private fun updateIssue(intent: IssueIntent.UpdateIssue) {
         viewModelScope.launch {
             _state.update { it.copy(isEditing = true) }
@@ -492,6 +521,20 @@ class IssueViewModel @Inject constructor(
     private fun sendEffect(effect: IssueEffect) {
         viewModelScope.launch {
             _effect.send(effect)
+        }
+    }
+    private fun updateNotificationDays(days: Int) {
+        _state.update {
+            it.copy(
+                createForm = it.createForm.copy(notificationDays = days)
+            )
+        }
+    }
+    private fun updateNotificationHour(hour: Int) {
+        _state.update {
+            it.copy(
+                createForm = it.createForm.copy(notificationHour = hour)
+            )
         }
     }
 }

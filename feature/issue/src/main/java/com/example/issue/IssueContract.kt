@@ -22,7 +22,9 @@ sealed class IssueIntent : UiIntent {
     data class ChangeSortType(val sortType: IssueSortType) : IssueIntent()
     data class SelectIssue(val issue: Issue) : IssueIntent()
     object BackToIssueList : IssueIntent()
-    
+
+    data class UpdateNotificationDays(val days: Int) : IssueIntent()
+    data class UpdateNotificationHour(val hour: Int) : IssueIntent()
     // CRUD 관련
     object NavigateToCreate : IssueIntent()
     object NavigateToEdit : IssueIntent()
@@ -86,7 +88,10 @@ data class IssueFormData(
     val priorityCd: String = "",
     val importanceCd: String = "",
     val startDate: String = "",
-    val endDate: String = ""
+    val endDate: String = "",
+     // 🆕 알림 받을 기간 (기본 3일)
+    val notificationDays: Int = 3,      // 알림 받을 기간
+    val notificationHour: Int = 9
 )
 
 /**

@@ -164,7 +164,7 @@ class IssueNotificationManager @Inject constructor(
      */
     private fun createIssueDetailIntent(issueId: String): Intent {
         // 현재는 MainActivity로 이동 (나중에 실제 화면으로 변경)
-        val intent = Intent(context, Class.forName("com.example.impmobileandroid.MainActivity"))
+        val intent = Intent(context, Class.forName("com.example.myapplication.MainActivity"))
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         intent.putExtra("issue_id", issueId)
         intent.putExtra("navigate_to", "issue_detail")
@@ -181,7 +181,58 @@ class IssueNotificationManager @Inject constructor(
             Log.e(TAG, "알림 취소 실패", e)
         }
     }
+    /**
+     * 매일 오전 9시 반복 알림 표시
+     */
+    @SuppressLint("MissingPermission")
+    fun showDailyIssueReminder(
+        issueId: String,
+        issueTitle: String,
+        priority: IssuePriority
+    ) {
+        if (!hasNotificationPermission()) {
+            Log.w(TAG, "알림 권한이 없습니다")
+            return
+        }
 
+        val priorityText = when (priority) {
+            IssuePriority.CRITICAL -> "🔴 긴급"
+            IssuePriority.HIGH -> "🟠 높음"
+            IssuePriority.NORMAL -> "🟡 보통"
+            IssuePriority.LOW -> "🟢 낮음"
+        }
+
+        val title = "🔔 이슈 리마인더"
+        val content = "[$priorityText] $issueTitle\n진행 중인 이슈를 확인하세요!"
+
+        val intent = createIssueDetailIntent(issueId)
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            issueId.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText("[$priorityText] $issueTitle")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(
+                issueId.hashCode() + 1000,  // 일반 알림과 구분
+                notification
+            )
+            Log.d(TAG, "매일 알림 표시 성공: $issueTitle")
+        } catch (e: Exception) {
+            Log.e(TAG, "매일 알림 표시 실패", e)
+        }
+    }
     /**
      * 모든 알림 취소
      */

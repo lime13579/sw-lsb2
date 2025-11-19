@@ -1,5 +1,6 @@
 package com.example.issue
 
+import android.R.attr.text
 import androidx.compose.foundation.background
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.clickable
@@ -831,7 +832,7 @@ private fun IssueCreateScreen(
                     singleLine = true
                 )
             }
-            
+
             item {
                 OutlinedTextField(
                     value = description,
@@ -842,14 +843,14 @@ private fun IssueCreateScreen(
                     maxLines = 5
                 )
             }
-            
+
             item {
                 // 이슈 타입 선택
                 val options = state.issueOptions
                 if (options != null) {
                     var expanded by remember { mutableStateOf(false) }
                     val selectedType = options.issueTypes.find { it.id == selectedTypeId }
-                    
+
                     ExposedDropdownMenuBox(
                         expanded = expanded,
                         onExpandedChange = { expanded = it }
@@ -870,7 +871,7 @@ private fun IssueCreateScreen(
                                 unfocusedBorderColor = if (selectedTypeId.isEmpty()) Color.Red else MaterialTheme.colorScheme.outline
                             )
                         )
-                        
+
                         ExposedDropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
@@ -904,14 +905,14 @@ private fun IssueCreateScreen(
                     )
                 }
             }
-            
+
             item {
                 // 우선순위 선택
                 val options = state.issueOptions
                 if (options != null) {
                     var expanded by remember { mutableStateOf(false) }
                     val selectedPriority = options.priorities.find { it.id == selectedPriorityCd }
-                    
+
                     ExposedDropdownMenuBox(
                         expanded = expanded,
                         onExpandedChange = { expanded = it }
@@ -932,7 +933,7 @@ private fun IssueCreateScreen(
                                 unfocusedBorderColor = if (selectedPriorityCd.isEmpty()) Color.Red else MaterialTheme.colorScheme.outline
                             )
                         )
-                        
+
                         ExposedDropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
@@ -966,14 +967,14 @@ private fun IssueCreateScreen(
                     )
                 }
             }
-            
+
             item {
                 // 중요도 선택
                 val options = state.issueOptions
                 if (options != null) {
                     var expanded by remember { mutableStateOf(false) }
                     val selectedImportance = options.importances.find { it.id == selectedImportanceCd }
-                    
+
                     ExposedDropdownMenuBox(
                         expanded = expanded,
                         onExpandedChange = { expanded = it }
@@ -994,7 +995,7 @@ private fun IssueCreateScreen(
                                 unfocusedBorderColor = if (selectedImportanceCd.isEmpty()) Color.Red else MaterialTheme.colorScheme.outline
                             )
                         )
-                        
+
                         ExposedDropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
@@ -1028,7 +1029,7 @@ private fun IssueCreateScreen(
                     )
                 }
             }
-            
+
             item {
                 // 시작일
                 OutlinedTextField(
@@ -1040,7 +1041,7 @@ private fun IssueCreateScreen(
                     placeholder = { Text("2024-01-01") }
                 )
             }
-            
+
             item {
                 // 완료 예정일
                 OutlinedTextField(
@@ -1052,7 +1053,87 @@ private fun IssueCreateScreen(
                     placeholder = { Text("2024-12-31") }
                 )
             }
+            // 🆕 여기부터 추가!
+            item {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "📢 알림 받을 기간",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "이슈 생성 후 매일 오전 9시에 알림을 받습니다",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(3, 5, 7).forEach { days ->
+                            FilterChip(
+                                selected = state.createForm.notificationDays == days,
+                                onClick = {
+                                    onIntent(IssueIntent.UpdateNotificationDays(days))
+                                },
+                                label = {
+                                    Text(
+                                        text = "${days}일",
+                                        fontWeight = if (state.createForm.notificationDays == days)
+                                            FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "⏰ 알림 받을 시간",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        listOf(
+                            9 to "오전 9시",
+                            12 to "오후 12시",
+                            14 to "오후 2시",
+                            18 to "오후 6시",
+                            21 to "오후 9시"
+                        ).forEach { (hour, label) ->
+                            FilterChip(
+                                selected = state.createForm.notificationHour == hour,
+                                onClick = {
+                                    onIntent(IssueIntent.UpdateNotificationHour(hour))
+                                },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
+            }
         }
+
     }
 }
 
