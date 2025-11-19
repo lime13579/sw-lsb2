@@ -1,5 +1,6 @@
 package com.example.issue
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.domain.model.issue.IssueFilter
@@ -323,13 +324,12 @@ class IssueViewModel @Inject constructor(
                 startDate = intent.startDate,
                 endDate = intent.endDate,
                 projectNo = projectId
-            ).onSuccess { isSuccess ->  // 🆕 Boolean으로 받음
+            ).onSuccess { isSuccess ->
                 _state.update { it.copy(isCreating = false) }
 
-                // 🆕 임시 이슈 ID 생성 (실제로는 서버에서 받아야 함)
                 val tempIssueId = "${projectId}_${System.currentTimeMillis()}"
 
-                // 즉시 알림 1회
+                // ✅ 즉시 알림 - 오직 1번만!
                 notificationManager.showIssueCreatedNotification(
                     issueId = tempIssueId,
                     issueTitle = intent.title,
@@ -337,12 +337,15 @@ class IssueViewModel @Inject constructor(
                     projectName = currentState.projects.find { it.first == projectId }?.second
                 )
 
+                Log.d("IssueAPI", "이슈 생성 알림 표시 완료")
+
+                // ✅ 반복 알림 예약
                 dailyAlarmManager.scheduleDailyAlarm(
                     issueId = tempIssueId,
                     issueTitle = intent.title,
                     priority = intent.priorityCd,
                     days = currentState.createForm.notificationDays,
-                    hour = currentState.createForm.notificationHour  // 🆕 시간 전달
+                    hour = currentState.createForm.notificationHour
                 )
 
                 sendEffect(IssueEffect.ShowCreateSuccess)

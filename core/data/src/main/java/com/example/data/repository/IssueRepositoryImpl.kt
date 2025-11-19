@@ -18,7 +18,7 @@ import com.example.data.notification.IssueNotificationManager
 class IssueRepositoryImpl @Inject constructor(
     private val issueApi: IssueApiService,
     private val codeApi: CodeApiService,
-    private val notificationManager: IssueNotificationManager
+    //private val notificationManager: IssueNotificationManager
 ) : IssueRepository {
 
     override suspend fun getIssueList(
@@ -220,18 +220,18 @@ class IssueRepositoryImpl @Inject constructor(
             val success = response.list.firstOrNull()?.cnt == 1
             if (success) {
                 // ✅ 알림 코드
-                try {
-                    val priority = mapIssuePriorityFromCode(priorityCd)
-                    notificationManager.showIssueCreatedNotification(
-                        issueId = title,
-                        issueTitle = title,
-                        priority = priority,
-                        projectName = null
-                    )
-                    Log.d("IssueAPI", "이슈 생성 알림 표시 완료")
-                } catch (e: Exception) {
-                    Log.e("IssueAPI", "알림 표시 실패: ${e.message}")
-                }
+//                try {
+//                    val priority = mapIssuePriorityFromCode(priorityCd)
+//                    notificationManager.showIssueCreatedNotification(
+//                        issueId = title,
+//                        issueTitle = title,
+//                        priority = priority,
+//                        projectName = null
+//                    )
+//                    Log.d("IssueAPI", "이슈 생성 알림 표시 완료")
+//                } catch (e: Exception) {
+//                    Log.e("IssueAPI", "알림 표시 실패: ${e.message}")
+//                }
                 Result.success(true)
             } else {
                 Result.failure(Exception("이슈 등록 실패"))

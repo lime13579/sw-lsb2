@@ -133,7 +133,7 @@ class IssueNotificationManager @Inject constructor(
             .setContentIntent(pendingIntent)
             .build()
 
-        val i: Int = try {
+        try {
             NotificationManagerCompat.from(context).notify(
                 getNotificationId(issueId),
                 notification
