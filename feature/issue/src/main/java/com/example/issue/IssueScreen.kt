@@ -1064,7 +1064,7 @@ private fun IssueCreateScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "이슈 생성 후 매일 오전 9시에 알림을 받습니다",
+                        text = "이슈 생성 후 매일 정한 시간에 알림을 받습니다",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
