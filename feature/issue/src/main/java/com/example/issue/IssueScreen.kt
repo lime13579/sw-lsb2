@@ -1109,7 +1109,7 @@ private fun IssueCreateScreen(
                             9 to "오전 9시",
                             12 to "오후 12시",
                             14 to "오후 2시",
-                            18 to "오후 6시",
+                            //18 to "오후 6시",
                             21 to "오후 9시"
                         ).forEach { (hour, label) ->
                             FilterChip(
