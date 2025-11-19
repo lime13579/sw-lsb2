@@ -18,11 +18,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 이슈 알림을 관리하는 클래스
- * 현재: 로컬 알림
- * 향후: FCM으로 전환 가능
- */
 @Singleton
 class IssueNotificationManager @Inject constructor(
     @ApplicationContext private val context: Context
@@ -34,7 +29,6 @@ class IssueNotificationManager @Inject constructor(
         private const val CHANNEL_NAME = "이슈 알림"
         private const val CHANNEL_DESCRIPTION = "새로운 이슈 생성 및 업데이트 알림"
 
-        // 알림 ID는 이슈별로 고유하게 생성
         private fun getNotificationId(issueId: String): Int {
             return issueId.hashCode()
         }
@@ -44,9 +38,6 @@ class IssueNotificationManager @Inject constructor(
         createNotificationChannel()
     }
 
-    /**
-     * 알림 채널 생성 (Android 8.0 이상)
-     */
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val importance = NotificationManager.IMPORTANCE_HIGH
@@ -61,30 +52,29 @@ class IssueNotificationManager @Inject constructor(
         }
     }
 
-    /**
-     * 알림 권한이 있는지 확인
-     */
     private fun hasNotificationPermission(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Android 13 이상 - POST_NOTIFICATIONS 권한 확인
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
         } else {
-            // Android 12 이하 - 알림 설정 확인
             NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
     }
 
-    /**
-     * 이슈 생성 알림 표시
-     *
-     * @param issueId 이슈 ID
-     * @param issueTitle 이슈 제목
-     * @param priority 우선순위
-     * @param projectName 프로젝트명 (선택)
-     */
+    // 🆕 앱의 리소스에서 logo 아이콘 가져오기
+    private fun getLogoIconRes(): Int {
+        return try {
+            val resources = context.resources
+            val packageName = context.packageName
+            // ui 모듈의 logo drawable 찾기
+            resources.getIdentifier("logo", "drawable", packageName)
+        } catch (e: Exception) {
+            Log.e(TAG, "logo 아이콘을 찾을 수 없습니다. 기본 아이콘 사용", e)
+            android.R.drawable.ic_dialog_info
+        }
+    }
 
     @SuppressLint("MissingPermission")
     fun showIssueCreatedNotification(
@@ -93,7 +83,6 @@ class IssueNotificationManager @Inject constructor(
         priority: IssuePriority,
         projectName: String? = null
     ) {
-        // ✅ 권한 체크 - 없으면 조용히 종료
         if (!hasNotificationPermission()) {
             Log.w(TAG, "알림 권한이 없습니다. 설정에서 알림을 허용해주세요.")
             return
@@ -114,7 +103,6 @@ class IssueNotificationManager @Inject constructor(
             }
         }
 
-        // 알림 클릭 시 이동할 Intent (나중에 실제 Activity로 연결)
         val intent = createIssueDetailIntent(issueId)
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -124,7 +112,7 @@ class IssueNotificationManager @Inject constructor(
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info) // TODO: 실제 앱 아이콘으로 변경
+            .setSmallIcon(getLogoIconRes())  // 🆕 logo.png 사용!
             .setContentTitle(title)
             .setContentText("[$priorityText] $issueTitle")
             .setStyle(NotificationCompat.BigTextStyle().bigText(content))
@@ -146,9 +134,6 @@ class IssueNotificationManager @Inject constructor(
         }
     }
 
-    /**
-     * 이슈 우선순위에 따른 알림 우선순위 매핑
-     */
     private fun getNotificationPriority(priority: IssuePriority): Int {
         return when (priority) {
             IssuePriority.CRITICAL -> NotificationCompat.PRIORITY_MAX
@@ -158,12 +143,7 @@ class IssueNotificationManager @Inject constructor(
         }
     }
 
-    /**
-     * 이슈 상세 화면으로 이동하는 Intent 생성
-     * TODO: 실제 IssueDetailActivity로 연결 필요
-     */
     private fun createIssueDetailIntent(issueId: String): Intent {
-        // 현재는 MainActivity로 이동 (나중에 실제 화면으로 변경)
         val intent = Intent(context, Class.forName("com.example.myapplication.MainActivity"))
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         intent.putExtra("issue_id", issueId)
@@ -171,9 +151,6 @@ class IssueNotificationManager @Inject constructor(
         return intent
     }
 
-    /**
-     * 특정 알림 취소
-     */
     fun cancelNotification(issueId: String) {
         try {
             NotificationManagerCompat.from(context).cancel(getNotificationId(issueId))
@@ -181,9 +158,7 @@ class IssueNotificationManager @Inject constructor(
             Log.e(TAG, "알림 취소 실패", e)
         }
     }
-    /**
-     * 매일 오전 9시 반복 알림 표시
-     */
+
     @SuppressLint("MissingPermission")
     fun showDailyIssueReminder(
         issueId: String,
@@ -214,7 +189,7 @@ class IssueNotificationManager @Inject constructor(
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(getLogoIconRes())  // 🆕 logo.png 사용!
             .setContentTitle(title)
             .setContentText("[$priorityText] $issueTitle")
             .setStyle(NotificationCompat.BigTextStyle().bigText(content))
@@ -225,7 +200,7 @@ class IssueNotificationManager @Inject constructor(
 
         try {
             NotificationManagerCompat.from(context).notify(
-                issueId.hashCode() + 1000,  // 일반 알림과 구분
+                issueId.hashCode() + 1000,
                 notification
             )
             Log.d(TAG, "매일 알림 표시 성공: $issueTitle")
@@ -233,9 +208,7 @@ class IssueNotificationManager @Inject constructor(
             Log.e(TAG, "매일 알림 표시 실패", e)
         }
     }
-    /**
-     * 모든 알림 취소
-     */
+
     fun cancelAllNotifications() {
         try {
             NotificationManagerCompat.from(context).cancelAll()
