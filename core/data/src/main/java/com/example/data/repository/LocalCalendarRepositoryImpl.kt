@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.provider.CalendarContract
 import com.example.domain.model.calendar.CalendarEvent
+import com.example.domain.model.calendar.CalendarSource
 import com.example.domain.repository.CalendarRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -75,7 +76,8 @@ class LocalCalendarRepositoryImpl @Inject constructor(
                             startDate = dateFormat.format(Date(startMillis)),
                             endDate = dateFormat.format(Date(endMillis)),
                             description = description,
-                            location = location
+                            location = location,
+                            source = CalendarSource.GOOGLE                // 🟢 로컬/구글 소스
                         )
                     )
                 }

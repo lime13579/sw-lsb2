@@ -346,7 +346,7 @@ fun HomeScreen(
                         }
                         // 선택된 프로젝트 표시
                         // ✨ 선택된 프로젝트 표시 (개선된 디자인)
-                        // ✨ 선택된 프로젝트 표시 (개선된 디자인)
+
                         if (state.dashboardData.selectedProject != null) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -611,7 +611,7 @@ fun ProjectDrawerContent(
                                     imageVector = if (selectedProject?.projectNo == project.projectNo)
                                         Icons.Default.CheckCircle
                                     else
-                                        Icons.Default.Build,
+                                        Icons.Default.Menu,
                                     contentDescription = null,
                                     tint = if (selectedProject?.projectNo == project.projectNo)
                                         MaterialTheme.colorScheme.primary

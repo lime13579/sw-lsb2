@@ -1,5 +1,6 @@
-// CalendarModels.kt
 package com.example.domain.model.calendar
+
+enum class CalendarSource { GOOGLE, NOTION }
 
 data class CalendarEvent(
     val id: String,
@@ -7,5 +8,6 @@ data class CalendarEvent(
     val startDate: String,
     val endDate: String,
     val description: String?,
-    val location: String?
+    val location: String?,
+    val source: CalendarSource
 )

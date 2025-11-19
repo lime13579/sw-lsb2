@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import android.util.Log
+import com.example.domain.model.calendar.CalendarSource
 
 class NotionCalendarRepositoryImpl @Inject constructor(
     private val notionApiService: NotionApiService
@@ -48,7 +49,8 @@ class NotionCalendarRepositoryImpl @Inject constructor(
                     startDate = dateProperty.start,
                     endDate = dateProperty.end ?: dateProperty.start,
                     description = null,
-                    location = null
+                    location = null,
+                    source = CalendarSource.NOTION                   // 🟣 노션 소스
                 )
             }
 
