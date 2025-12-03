@@ -13,7 +13,7 @@ class NotionCalendarRepositoryImpl @Inject constructor(
     private val notionApiService: NotionApiService
 ) : NotionCalendarRepository {
 
-    private val NOTION_TOKEN = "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"
+    private val NOTION_TOKEN = "BuildConfig.NOTION_API_TOKEN"
     private val DATABASE_ID = "2ae4990e-407d-8122-8149-d015bfcad06a"
 
     private val TITLE_FIELD = "Name"

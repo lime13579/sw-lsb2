@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -8,9 +11,26 @@ plugins {
 android {
     namespace = "com.example.data"
     compileSdk = 34
+    val properties = Properties()
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        properties.load(FileInputStream(localPropertiesFile))
+    }
 
     defaultConfig {
-        minSdk = 24
+        // API 키를 BuildConfig로 추가
+        buildConfigField(
+            "String",
+            "NOTION_API_TOKEN",
+            "\"${properties.getProperty("NOTION_API_TOKEN", "")}\""
+        )
+    }
+
+    buildFeatures {
+        buildConfig = true  // BuildConfig 활성화
+    }
+    defaultConfig {
+        minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
@@ -37,7 +57,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:network"))
     implementation(project(":core:database"))
-
+    implementation("androidx.browser:browser:1.7.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
