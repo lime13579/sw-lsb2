@@ -17,6 +17,7 @@ class DailyIssueAlarmManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     companion object {
+        // 알람 정보
         private const val TAG = "DailyIssueAlarm"
         private const val PREFS_NAME = "issue_alarm_prefs"
         private const val KEY_ISSUE_ID = "issue_id_"
