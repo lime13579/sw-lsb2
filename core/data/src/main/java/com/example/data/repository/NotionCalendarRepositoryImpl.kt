@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import com.example.data.BuildConfig  // ⭐ import 추가
 import com.example.domain.model.calendar.CalendarEvent
 import com.example.domain.repository.NotionCalendarRepository
 import com.example.network.api.NotionApiService
@@ -13,7 +14,7 @@ class NotionCalendarRepositoryImpl @Inject constructor(
     private val notionApiService: NotionApiService
 ) : NotionCalendarRepository {
 
-    private val NOTION_TOKEN = "BuildConfig.NOTION_API_TOKEN"
+    private val NOTION_TOKEN = BuildConfig.NOTION_API_TOKEN  // ⭐ 따옴표 제거
     private val DATABASE_ID = "2ae4990e-407d-8122-8149-d015bfcad06a"
 
     private val TITLE_FIELD = "Name"
@@ -25,7 +26,6 @@ class NotionCalendarRepositoryImpl @Inject constructor(
 
             val authHeader = "Bearer $NOTION_TOKEN"
 
-            // 🆕 Core API 버전 사용 (2022-06-28)
             val response = notionApiService.queryDatabase(
                 databaseId = DATABASE_ID,
                 token = authHeader,
@@ -50,7 +50,7 @@ class NotionCalendarRepositoryImpl @Inject constructor(
                     endDate = dateProperty.end ?: dateProperty.start,
                     description = null,
                     location = null,
-                    source = CalendarSource.NOTION                   // 🟣 노션 소스
+                    source = CalendarSource.NOTION
                 )
             }
 
